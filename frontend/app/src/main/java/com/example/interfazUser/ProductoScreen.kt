@@ -41,17 +41,33 @@ fun ProductoScreen(
     // Contexto actual para mostrar Toast
     val context = LocalContext.current
 
+    // ============================
+    // VARIABLES DEL FORMULARIO
+    // ============================
     // Estado para almacenar el ID del producto
     var id by remember { mutableStateOf("") }
-
     // Estado para almacenar el nombre
     var nombre by remember { mutableStateOf("") }
-
     // Estado para almacenar el precio
     var precio by remember { mutableStateOf("") }
-
     // Estado para almacenar el stock
     var stock by remember { mutableStateOf("") }
+
+    // ============================
+    // VARIABLES PARA VALIDACIONES
+    // ============================
+    // Indica si nombre tiene error
+    var nombreError by remember {
+        mutableStateOf(false)
+    }
+    // Indica si precio tiene error
+    var precioError by remember {
+        mutableStateOf(false)
+    }
+    // Indica si stock tiene error
+    var stockError by remember {
+        mutableStateOf(false)
+    }
 
     // Contenedor principal vertical
     Column (
@@ -59,78 +75,119 @@ fun ProductoScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-
-        // Caja de texto para el nombre
+        // ============================
+        // CAMPO NOMBRE
+        // ============================
         OutlinedTextField(
             value = nombre,
-            onValueChange = { nombre = it },
-            label = { Text("Nombre") }
+            onValueChange = {
+                nombre = it
+                nombreError = it.isBlank()
+            },
+            label = { Text("Nombre") },
+            isError = nombreError
         )
+        // Mensaje de error
+        if(nombreError){
+            Text( text = "El nombre es obligatorio" )
+        }
 
+        // ============================
+        // CAMPO PRECIO
+        // ============================
         // Caja de texto para el precio
         OutlinedTextField(
             value = precio,
-            onValueChange = { precio = it },
-            label = { Text("Precio") }
+            onValueChange = {
+                precio = it
+                // Intenta convertir a número
+                // Si falla genera error
+                precioError =
+                    it.toDoubleOrNull() == null
+            },
+            label = { Text("Precio") },
+            isError = precioError
         )
+        if(precioError){
+            Text( "Ingrese un precio válido" )
+        }
 
+        // ============================
+        // CAMPO STOCK
+        // ============================
         // Caja de texto para el stock
         OutlinedTextField(
             value = stock,
-            onValueChange = { stock = it },
-            label = { Text("Stock") }
+            onValueChange = {
+                stock = it
+                // Valida número entero
+                stockError = it.toIntOrNull() == null
+            },
+            label = { Text("Stock") },
+            isError = stockError
         )
+        if(stockError){
+            Text( "Ingrese un stock válido" )
+        }
 
         // Espacio entre componentes
         Spacer(
             modifier = Modifier.height(10.dp)
         )
 
-        // Botón Guardar / Actualizar
+        // ============================
+        // BOTÓN GUARDAR / ACTUALIZAR
+        // ============================
         Button(
             onClick = {
+                // Ejecuta nuevamente validaciones
+                nombreError = nombre.isBlank()
+                precioError = precio.toDoubleOrNull() == null
+                stockError = stock.toIntOrNull() == null
+                // Solo continúa si todo es correcto
+                if(
+                    !nombreError &&
+                    !precioError &&
+                    !stockError
+                ){
+                    // Nuevo registro
+                    if(id.isEmpty()){
 
-                // Si no existe ID se inserta
-                if (id.isEmpty()) {
+                        viewModel.guardarProducto(
+                            nombre,
+                            precio.toDouble(),
+                            stock.toInt()
+                        )
 
-                    viewModel.guardarProducto(
-                        nombre,
-                        precio.toDouble(),
-                        stock.toInt()
-                    )
+                        Toast.makeText(
+                            context,
+                            "Producto guardado",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }else{
+                        // Actualización
+                        viewModel.actualizarProducto(
+                            id.toLong(),
+                            nombre,
+                            precio.toDouble(),
+                            stock.toInt()
+                        )
 
-                    Toast.makeText(
-                        context,
-                        "Guardado",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                } else {
-
-                    // Si existe ID se actualiza
-                    viewModel.actualizarProducto(
-                        id.toLong(),
-                        nombre,
-                        precio.toDouble(),
-                        stock.toInt()
-                    )
-
-                    Toast.makeText(
-                        context,
-                        "Actualizado",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                        Toast.makeText(
+                            context,
+                            "Producto actualizado",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    // Limpia formulario
+                    id=""
+                    nombre=""
+                    precio=""
+                    stock=""
                 }
-
-                // Limpia los campos
-                id = ""
-                nombre = ""
-                precio = ""
-                stock = ""
             }
-        ) {
-
-            Text("Guardar")
+        ){
+            Text( "Guardar" )
         }
 
         Spacer(
@@ -155,57 +212,38 @@ fun ProductoScreen(
 
                         // Nombre del producto
                         Text(producto.nombre)
-
                         // Precio
-                        Text(
-                            "Precio: ${producto.precio}"
+                        Text( "Precio: ${producto.precio}"
                         )
-
                         // Stock
-                        Text(
-                            "Stock: ${producto.stock}"
+                        Text( "Stock: ${producto.stock}"
                         )
-
                         // Botones de acción
                         Row() {
-
                             // Botón Editar
                             IconButton (
                                 onClick = {
-
                                     // Carga datos al formulario
-                                    id =
-                                        producto.id.toString()
-
-                                    nombre =
-                                        producto.nombre
-
-                                    precio =
-                                        producto.precio.toString()
-
-                                    stock =
-                                        producto.stock.toString()
+                                    id = producto.id.toString()
+                                    nombre = producto.nombre
+                                    precio = producto.precio.toString()
+                                    stock = producto.stock.toString()
                                 }
                             ) {
-
                                 Icon(
                                     Icons.Default.Edit,
                                     null
                                 )
                             }
-
                             // Botón Eliminar
                             IconButton(
                                 onClick = {
-
                                     producto.id?.let {
-
                                         viewModel
                                             .eliminarProducto(it)
                                     }
                                 }
                             ) {
-
                                 Icon(
                                     Icons.Default.Delete,
                                     null
